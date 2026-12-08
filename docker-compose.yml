@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:16
+    command: ["postgres", "-c", "max_connections=500"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+
+  integresql:
+    image: ghcr.io/allaboutapps/integresql:latest
+    depends_on:
+      - postgres
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    ports:
+      - "5001:5000" # Avoids macOS AirPlay Receiver on port 5000
