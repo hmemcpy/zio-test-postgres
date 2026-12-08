@@ -1,17 +1,13 @@
 # zio-test-postgres
 
-Fast, isolated, parallel-safe PostgreSQL integration tests in ZIO Test 2 using PostgreSQL template databases and a `PerTest` aspect (`updateService`), with examples for **Doobie**, **`zio-jdbc`**, **Skunk**, and [IntegreSQL](https://github.com/allaboutapps/integresql).
+Fast, isolated, parallel-safe PostgreSQL integration tests in ZIO Test 2 using PostgreSQL template databases and a `PerTest` aspect (`updateService`).
 
 Companion repository for the blog post: [Fast, isolated Postgres integration tests in ZIO Test](https://hmemcpy.com/posts/fast-isolated-postgres-tests-in-zio-test/).
 
-## What's included
+## Supported frameworks
 
-- **`ziotest.postgres.PostgresTemplate`** - Starts a single Postgres Testcontainer, migrates a `test_db` template once, locks it with `ALLOW_CONNECTIONS false`, and clones fresh per-test databases via `CREATE DATABASE ... WITH TEMPLATE test_db` using Doobie (`Strategy.void`).
-- **`ziotest.postgres.IntegreSQLClient` & `IntegreTemplate`** - Native ZIO 2 (`zio-http` + `zio-json` + `zio-streams`) client for [IntegreSQL](https://github.com/allaboutapps/integresql).
-- **`ziotest.postgres.PostgresAspects`** - Doobie `isolatedDb()` and `isolatedIntegreDb()` `PerTest` aspects.
-- **`ziotest.postgres.ZioJdbcAspects`** - `zio-jdbc` `isolatedDb()` `PerTest` aspect using `ZConnectionPool`.
-- **`ziotest.postgres.SkunkAspects`** - Skunk `isolatedDb()` `PerTest` aspect using `Session.pooled`.
-- **Examples** - Runnable `CustomerRepoSpec` suites for Doobie, `zio-jdbc`, Skunk, and IntegreSQL.
+- **Database clients:** Doobie, `zio-jdbc`, Skunk
+- **Backends:** Testcontainers (self-contained) and [IntegreSQL](https://github.com/allaboutapps/integresql)
 
 ## Running the examples
 
