@@ -12,18 +12,28 @@ import ziotest.postgres.PostgresAspects.isolatedIntegreDb
 import java.nio.file.Path
 
 object SharedIntegrePostgres {
-  private val baseUrl = sys.env.getOrElse("INTEGRESQL_URL", "http://127.0.0.1:5001")
-  private val pgHost  = sys.env.getOrElse("INTEGRESQL_PGHOST", "127.0.0.1")
-  private val pgPort  = sys.env.get("INTEGRESQL_PGPORT").map(_.toInt).getOrElse(5432)
+  private val templateLayer: ZLayer[Client, Throwable, IntegreTemplate] =
+    ZLayer
+      .fromZIO {
+        for {
+          baseUrl <- System.envOrElse("INTEGRESQL_URL", "http://127.0.0.1:5001")
+          pgHost  <- System.envOrElse("INTEGRESQL_PGHOST", "127.0.0.1")
+          pgPort  <- System.env("INTEGRESQL_PGPORT").flatMap {
+                       case Some(p) => ZIO.attempt(p.toInt)
+                       case None    => ZIO.succeed(5432)
+                     }
+        } yield IntegreTemplate.live(
+          baseUrl = baseUrl,
+          migrationDir = Path.of("src/test/resources/db/migration"),
+          migrate = Migrations.flyway("classpath:db/migration"),
+          rewriteConfig = _.copy(host = pgHost, port = pgPort)
+        )
+      }
+      .flatten
 
   val bootstrap: ZLayer[Any, Throwable, TestEnvironment & IntegreTemplate & Transactor[Task]] =
     testEnvironment ++
-      (Client.default >>> IntegreTemplate.live(
-        baseUrl = baseUrl,
-        migrationDir = Path.of("src/test/resources/db/migration"),
-        migrate = Migrations.flyway("classpath:db/migration"),
-        rewriteConfig = _.copy(host = pgHost, port = pgPort)
-      )) ++
+      (Client.default >>> templateLayer) ++
       PostgresSpec.placeholderTransactor
 }
 

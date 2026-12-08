@@ -5,18 +5,21 @@ import zio.http.*
 import zio.json.*
 import zio.stream.ZStream
 
+import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Path}
 import java.security.MessageDigest
 
+final case class InitTemplateRequest(hash: String)
 final case class TemplateDatabase(templateHash: String, config: TestDbConfig)
 final case class TemplateResponse(database: TemplateDatabase)
 final case class TestDbResponse(id: Int, database: TemplateDatabase)
 
 object IntegreCodecs {
-  given JsonDecoder[TestDbConfig]     = DeriveJsonDecoder.gen
-  given JsonDecoder[TemplateDatabase] = DeriveJsonDecoder.gen
-  given JsonDecoder[TemplateResponse] = DeriveJsonDecoder.gen
-  given JsonDecoder[TestDbResponse]   = DeriveJsonDecoder.gen
+  given JsonEncoder[InitTemplateRequest] = DeriveJsonEncoder.gen
+  given JsonDecoder[TestDbConfig]        = DeriveJsonDecoder.gen
+  given JsonDecoder[TemplateDatabase]    = DeriveJsonDecoder.gen
+  given JsonDecoder[TemplateResponse]    = DeriveJsonDecoder.gen
+  given JsonDecoder[TestDbResponse]      = DeriveJsonDecoder.gen
 }
 import IntegreCodecs.given
 
@@ -31,7 +34,7 @@ final class IntegreSQLClient(baseUrl: URL, client: Client) {
 
   def initializeTemplate(hash: String)(migrate: TestDbConfig => Task[Unit]): Task[Unit] = {
     val req = Request
-      .post(baseUrl / "api" / "v1" / "templates", Body.fromString(s"""{"hash":"$hash"}"""))
+      .post(baseUrl / "api" / "v1" / "templates", Body.fromString(InitTemplateRequest(hash).toJson))
       .addHeader(Header.ContentType(MediaType.application.json))
 
     request(req).flatMap { resp =>
@@ -95,12 +98,13 @@ object IntegreTemplate {
               .flatMap { paths =>
                 ZIO.foreachDiscard(paths.sorted) { p =>
                   for {
-                    _ <- ZIO.succeed(md.update(dir.relativize(p).toString.getBytes))
+                    _ <- ZIO.succeed(md.update(dir.relativize(p).toString.getBytes(StandardCharsets.UTF_8)))
                     _ <- ZStream.fromPath(p).runForeachChunk(chunk => ZIO.succeed(md.update(chunk.toArray)))
                   } yield ()
                 }
               }
-    } yield md.digest().map("%02x".format(_)).mkString
+      hex <- ZIO.succeed(md.digest().map("%02x".format(_)).mkString)
+    } yield hex
 
   def live(
     baseUrl: String,
